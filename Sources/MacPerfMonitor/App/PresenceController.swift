@@ -17,10 +17,9 @@ import Combine
 /// nothing sits in the Dock while it is only recording history in the
 /// background.
 ///
-/// A Dock trend keeps the app regular with no window open so the trend has a
-/// visible home. Ordinary menu-bar-only mode never pins the app in the Dock,
-/// including installations that still have the retired `showDockIcon`
-/// preference from an older build.
+/// An explicit Dock pin or a Dock trend keeps the app regular with no window
+/// open. Ordinary menu-bar-only mode returns to the accessory policy after the
+/// last real window closes.
 ///
 /// The policy only ever changes between windows, never under one (#178).
 /// Switching policy while a window is being ordered in or torn down is what
@@ -30,6 +29,10 @@ import Combine
 /// has settled and no window has been asked for in the meantime.
 @MainActor
 final class PresenceController {
+    /// UserDefaults key shared with the Settings toggle. Existing installations
+    /// keep their deliberate choice, while a missing key defaults to false.
+    static let pinDefaultsKey = "showDockIcon"
+
     /// How long the app stays regular after its last window closes. Long
     /// enough for the window server to finish tearing the window down, short
     /// enough that the Dock icon still reads as going away with the window.
@@ -72,14 +75,20 @@ final class PresenceController {
     /// as soon as the icon appears.
     var onPolicyChange: (() -> Void)?
 
-    /// Whether the app needs a Dock icon with no window open to display a
-    /// user-selected trend. The old manual Dock pin is intentionally ignored.
-    private var keepsDockIconForBackgroundWork: Bool {
-        DockTileMetric.current().showsTrend
+    private var isDockPinned: Bool {
+        UserDefaults.standard.bool(forKey: Self.pinDefaultsKey)
     }
 
-    static func wantsRegularPolicy(hasRealWindow: Bool, showsDockTrend: Bool) -> Bool {
-        hasRealWindow || showsDockTrend
+    /// Whether the app needs a Dock icon with no window open for an explicit
+    /// pin or a user-selected trend.
+    private var keepsDockIconForBackgroundWork: Bool {
+        isDockPinned || DockTileMetric.current().showsTrend
+    }
+
+    static func wantsRegularPolicy(
+        hasRealWindow: Bool, isDockPinned: Bool, showsDockTrend: Bool
+    ) -> Bool {
+        hasRealWindow || isDockPinned || showsDockTrend
     }
 
     /// A window is about to be opened. Become regular now, before it is ordered
@@ -120,7 +129,8 @@ final class PresenceController {
         let hasVisibleWindow = hasVisibleWindow
         guard Self.wantsRegularPolicy(
             hasRealWindow: hasVisibleWindow,
-            showsDockTrend: keepsDockIconForBackgroundWork
+            isDockPinned: isDockPinned,
+            showsDockTrend: DockTileMetric.current().showsTrend
         ) else {
             scheduleDemotion()
             return

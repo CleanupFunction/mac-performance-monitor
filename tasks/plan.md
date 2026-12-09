@@ -1,8 +1,8 @@
-# Implementation Plan: Dock Presence and Login Item Reliability
+# Implementation Plan: Dock Presence, Login Item Reliability, and App Icon
 
 ## Overview
 
-Fix two macOS integration issues: the app should return to a menu-bar-only presence after its last user window closes, and Open at Login should work for a properly installed release while explaining why unsigned development bundles cannot register with Service Management.
+Fix macOS integration and branding: the app should return to a menu-bar-only presence after its last user window closes unless explicitly pinned, Open at Login should explain unsigned-bundle limitations, and the app icon should use the supplied black glass waveform artwork.
 
 ## Evidence and diagnosis
 
@@ -13,7 +13,7 @@ Fix two macOS integration issues: the app should return to a menu-bar-only prese
 - `dockTileMetric` is not set, so the Dock trend is not the cause on this machine.
 - With no pin and no trend, the existing controller is designed to demote from `.regular` to `.accessory` after the last real app window closes.
 
-The implementation must make the desired menu-bar-only state deterministic and testable. The user's decision is to remove the old Keep in the Dock in the background behavior from the normal menu-bar flow; a selected Dock trend remains the only background reason to keep a Dock icon.
+The implementation must make the desired menu-bar-only state deterministic and testable. The user wants an explicit Dock pin to control the background exception, defaulting off. A selected Dock trend is also an explicit Dock-presence choice because it needs a visible tile.
 
 ### Open at Login
 
@@ -28,7 +28,8 @@ The fix therefore has two parts: make the app's registration/status handling pre
 ## Architecture decisions
 
 - Keep `LSUIElement` true. The app should launch quietly into the menu bar and only become a regular Dock application while a user window is open or a selected Dock trend requires it.
-- Treat menu-bar-only behavior as unconditional when no real window is open. The retired `showDockIcon` preference is ignored so an older installation cannot silently pin the app in the Dock.
+- Treat menu-bar-only behavior as the default when no real window is open. Honor the existing `showDockIcon` key as the explicit pin so current installations keep their deliberate choice, and expose that choice clearly in Settings.
+- Use the supplied `MacPerformanceMonitorAppIcon.png` as the app icon source. Keep the separate menu bar glyph unchanged because it is rendered as a small status-item template asset.
 - Keep `SMAppService.mainApp`; do not add a legacy `SMLoginItemSetEnabled` fallback. The main app is the correct login item for this app, and the remaining work is status/error handling plus valid packaging.
 - Do not report a raw `Operation not permitted` string as the complete diagnosis. Include the service status, bundle location, and whether the current bundle is signed, then offer a direct path to System Settings when approval is required.
 - Keep registration state injectable in tests through a small Service Management adapter, so tests do not need to mutate the user's real login-item registration.
@@ -39,13 +40,13 @@ The fix therefore has two parts: make the app's registration/status handling pre
 
 ## Task 1: Add regression coverage for Dock presence
 
-**Description:** Extract or expose the decision logic needed to test the desired activation policy without depending on live Dock state. Cover the no-window menu-bar-only case, an open window, and a selected Dock trend.
+**Description:** Extract or expose the decision logic needed to test the desired activation policy without depending on live Dock state. Cover the no-window menu-bar-only case, an open window, an explicit Dock pin, and a selected Dock trend.
 
 **Acceptance criteria:**
 
 - [ ] No real app window, no pin, and `appIcon` trend resolve to accessory/menu-bar-only presence.
 - [ ] A real visible or miniaturized app window resolves to regular presence.
-- [x] A selected Dock trend preserves regular presence; the retired explicit Dock pin is ignored.
+- [x] An explicit Dock pin or selected Dock trend preserves regular presence.
 - [ ] Infrastructure windows such as `RouterHostWindow` do not keep the app in the Dock.
 
 **Verification:**
@@ -65,14 +66,15 @@ The fix therefore has two parts: make the app's registration/status handling pre
 
 ## Task 2: Make menu-bar-only demotion reliable
 
-**Description:** Fix the close-window transition so the app reliably reaches `.accessory` after the last user window closes. Ignore the retired persisted `showDockIcon` value and retain only the selected Dock trend as a background exception.
+**Description:** Fix the close-window transition so the app reliably reaches `.accessory` after the last user window closes unless the explicit Dock pin or Dock trend requires a visible Dock tile.
 
 **Acceptance criteria:**
 
 - [ ] Closing the last app window removes the Dock icon when the pin is off and the Dock metric is `Application Icon`.
 - [ ] Closing a window never demotes while another real app window, Settings window, or onboarding window remains open.
 - [ ] The router host and status-item infrastructure never count as user windows.
-- [x] Settings and onboarding no longer offer the retired pin, and an existing `showDockIcon` value is intentionally ignored.
+- [x] Settings exposes the explicit Dock pin with an off-by-default menu-bar-only default.
+- [x] Existing `showDockIcon` state is handled intentionally and can be turned off by the user.
 - [ ] The implementation does not regress reopen-from-Finder, Spotlight, Dock, or menu-bar flows.
 
 **Verification:**
@@ -97,7 +99,7 @@ The fix therefore has two parts: make the app's registration/status handling pre
 
 - [ ] Focused tests pass.
 - [ ] Menu-bar-only mode has no Dock icon after the last user window closes.
-- [x] Menu-bar-only and selected Dock-trend behavior is documented; manual verification remains open.
+- [ ] Menu-bar-only, pinned, and selected Dock-trend behavior is documented and manually verified.
 
 ### Phase 2: Login item behavior
 
@@ -168,7 +170,37 @@ The fix therefore has two parts: make the app's registration/status handling pre
 - [ ] A login session starts the app quietly in the menu bar.
 - [ ] Unsigned development artifacts explain why login registration is unavailable.
 
-### Phase 3: Final verification
+### Phase 3: Branding and final verification
+
+## Task 6: Replace the app icon with the supplied artwork
+
+**Description:** Replace the repository's app-icon source with the supplied black glass waveform artwork and keep the existing bundle-generation pipeline responsible for producing the multi-resolution `AppIcon.icns`. Do not replace the separate menu bar glyph.
+
+**Acceptance criteria:**
+
+- [x] `MacPerformanceMonitorAppIcon.png` matches the supplied artwork.
+- [x] Bundling produces an `AppIcon.icns` from the new source.
+- [ ] The installed app shows the new artwork in Finder/Dock metadata.
+
+**Verification:**
+
+- [x] Compare the source asset dimensions/hash with the supplied attachment.
+- [x] Build or stage the app and inspect the generated icon resource.
+
+**Dependencies:** None
+
+**Files likely touched:**
+
+- `MacPerformanceMonitorAppIcon.png`
+- `Scripts/bundle.sh`
+
+**Estimated scope:** Small
+
+### Checkpoint: Branding
+
+- [ ] The new icon is present in the repository and installed app.
+
+### Phase 4: Final verification
 
 ## Task 5: Add end-to-end release checks and documentation
 
@@ -202,13 +234,14 @@ The fix therefore has two parts: make the app's registration/status handling pre
 - [ ] All acceptance criteria are met.
 - [ ] No user window leaves an unpinned menu-bar-only app in the Dock.
 - [ ] Open at Login works from a signed installed release.
+- [ ] The supplied app icon is installed.
 - [ ] The TODO file is updated with completed tasks and verification evidence.
 
 ## Risks and mitigations
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| A stale `showDockIcon` preference is mistaken for an activation-policy bug | Medium | Ignore the retired preference and cover the policy decision with isolated tests. |
+| A stale `showDockIcon` preference is mistaken for an activation-policy bug | Medium | Reuse it as the explicit pin, expose it in Settings, and cover both pin states with isolated tests. |
 | macOS changes Service Management behavior across releases | High | Test status transitions, preserve raw domain/code in logs, and use the supported `SMAppService` API. |
 | Unsigned or ad-hoc artifacts cannot register login items | High | Gate the feature on bundle trust or ship only signed/notarized release artifacts. |
 | Changing activation policy during a SwiftUI window transition reintroduces a race | Medium | Keep pre-open promotion, delayed post-close demotion, and add open/close stress coverage. |

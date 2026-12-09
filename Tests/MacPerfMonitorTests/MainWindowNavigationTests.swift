@@ -10,11 +10,17 @@ import XCTest
 final class MainWindowNavigationTests: XCTestCase {
     func testMenuBarOnlyPolicyDoesNotKeepTheAppInTheDock() {
         XCTAssertFalse(
-            PresenceController.wantsRegularPolicy(hasRealWindow: false, showsDockTrend: false))
+            PresenceController.wantsRegularPolicy(
+                hasRealWindow: false, isDockPinned: false, showsDockTrend: false))
         XCTAssertTrue(
-            PresenceController.wantsRegularPolicy(hasRealWindow: true, showsDockTrend: false))
+            PresenceController.wantsRegularPolicy(
+                hasRealWindow: true, isDockPinned: false, showsDockTrend: false))
         XCTAssertTrue(
-            PresenceController.wantsRegularPolicy(hasRealWindow: false, showsDockTrend: true))
+            PresenceController.wantsRegularPolicy(
+                hasRealWindow: false, isDockPinned: false, showsDockTrend: true))
+        XCTAssertTrue(
+            PresenceController.wantsRegularPolicy(
+                hasRealWindow: false, isDockPinned: true, showsDockTrend: false))
     }
 
     func testLoginItemApprovalIsShownAsPendingNotAsFailure() throws {

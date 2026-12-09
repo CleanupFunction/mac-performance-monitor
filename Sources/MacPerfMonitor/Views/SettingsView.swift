@@ -217,6 +217,7 @@ private struct MenuBarDockSettingsView: View {
     @EnvironmentObject private var components: AppComponentsManager
     @AppStorage(DockTileMetric.defaultsKey) private var dockMetric = DockTileMetric.appIcon
     @AppStorage(DockTileRange.defaultsKey) private var dockRange = DockTileRange.five
+    @AppStorage(PresenceController.pinDefaultsKey) private var pinDockIcon = false
 
     var body: some View {
         Form {
@@ -300,6 +301,10 @@ private struct MenuBarDockSettingsView: View {
             .disabled(!components.menuBarItem)
 
             Section {
+                Toggle("Keep in Dock in the background", isOn: $pinDockIcon)
+                caption(
+                    "Keep the app in the Dock after its windows close. Turn this off for a menu-bar-only app; choosing a Dock trend keeps the Dock icon visible while that trend is selected."
+                )
                 Picker("Metric", selection: $dockMetric) {
                     ForEach(DockTileMetric.allCases) { metric in
                         Label(metric.title, systemImage: metric.symbolName).tag(metric)

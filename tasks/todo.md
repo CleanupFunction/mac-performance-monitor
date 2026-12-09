@@ -1,4 +1,4 @@
-# TODO: Dock Presence and Login Item Reliability
+# TODO: Dock Presence, Login Item Reliability, and App Icon
 
 Implementation is in progress. Completed items include the menu-bar-only presence rule and actionable Service Management state handling. This checklist tracks the plan in [tasks/plan.md](plan.md).
 
@@ -9,10 +9,11 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
   - [x] Real windows resolve to regular.
   - [x] Dock trend behavior is covered.
   - [x] Existing real-window classification remains the source of truth for infrastructure-window exclusion.
-- [x] Task 2: Make menu-bar-only demotion reliable.
+- [ ] Task 2: Make menu-bar-only demotion reliable.
   - [x] Last-window close schedules accessory demotion when no Dock trend is selected.
   - [x] Secondary windows prevent demotion through the existing real-window check.
-  - [x] Existing `showDockIcon` state is intentionally ignored.
+  - [x] Explicit Dock pin defaults off and keeps the app in the Dock when enabled.
+  - [x] Existing `showDockIcon` state is exposed and can be turned off.
   - [x] Reopen flows retain the existing request grace and delayed demotion logic.
 
 ### Checkpoint: Presence
@@ -46,9 +47,15 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
   - [ ] Presence modes documented.
   - [x] CI verification is enabled for the implementation branch through the existing macOS build/test workflow.
 
+- [ ] Task 6: Replace the app icon with the supplied artwork.
+  - [x] Repository app-icon source matches the attachment.
+  - [x] Bundle icon is regenerated from the new source.
+  - [ ] Installed app shows the new icon.
+
 ### Checkpoint: Complete
 
 - [ ] `swift test` passes.
 - [ ] Formatting/lint checks pass.
 - [ ] Signed-build manual matrix passes.
+- [ ] Supplied icon is visible in the installed app.
 - [ ] This TODO is updated with completion evidence. Presence and login-item implementation evidence is recorded above; signed release and local XCTest verification remain open.

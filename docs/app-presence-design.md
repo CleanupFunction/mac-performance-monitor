@@ -9,9 +9,10 @@ the plan.
 The Dock icon can show a live trend of one metric in place of the app icon
 (Settings > Menu Bar & Dock, or the Dock icon's menu). A trend nobody can see
 without opening a window is no use, so choosing one also keeps the app in the
-Dock. Choosing Application Icon again returns to the windows' rule. The old
-`showDockIcon` preference is ignored so menu-bar-only mode reliably returns to
-the menu bar after the last window closes.
+Dock. Choosing Application Icon again returns to the windows' rule. The
+"Keep in Dock in the background" setting is a separate explicit pin, off by
+default, so a menu-bar-only app reliably returns to the menu bar after the last
+window closes.
 
 While a trend is on the Dock, the sampler counts the Dock as watching, so its
 per-tick history keeps filling with no window or menu bar item open. The trend

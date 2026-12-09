@@ -62,28 +62,13 @@ case "$CONFIG" in
   release) INTENTS_CONFIG="Release" ;;
   *) echo "error: unsupported build configuration $CONFIG" >&2; exit 1 ;;
 esac
-INTENTS_BASE=""
-for root in "$PWD/.build/out/Intermediates.noindex" "$PWD/.build/apple/Intermediates.noindex"; do
-  candidate="$root/MacPerfMonitor.build/$INTENTS_CONFIG/MacPerfMonitor-p.build/Objects-normal"
-  if [[ -d "$candidate" ]]; then
-    INTENTS_BASE="$candidate"
-    break
-  fi
-done
-if [[ -n "$INTENTS_BASE" && -d "$INTENTS_BASE/arm64" ]]; then
-  INTENTS_ARCH="arm64"
-elif [[ -n "$INTENTS_BASE" && -d "$INTENTS_BASE/x86_64" ]]; then
-  INTENTS_ARCH="x86_64"
-else
+INTENTS_SOURCES="$(find "$PWD/.build" -path "*/$INTENTS_CONFIG/*" -name "MacPerfMonitor.SwiftFileList" 2>/dev/null | grep -E '/Objects-normal/(arm64|x86_64)/' | head -n 1 || true)"
+if [[ -z "$INTENTS_SOURCES" || ! -f "$INTENTS_SOURCES" ]]; then
   echo "error: App Intents metadata inputs are missing. Build with Xcode before bundling." >&2
   exit 1
 fi
-INTENTS_OBJECTS="$INTENTS_BASE/$INTENTS_ARCH"
-INTENTS_SOURCES="$INTENTS_OBJECTS/MacPerfMonitor.SwiftFileList"
-if [[ ! -f "$INTENTS_SOURCES" ]]; then
-  echo "error: App Intents metadata inputs are missing. Build with Xcode 27 before bundling." >&2
-  exit 1
-fi
+INTENTS_OBJECTS="$(dirname "$INTENTS_SOURCES")"
+INTENTS_ARCH="$(basename "$INTENTS_OBJECTS")"
 INTENTS_VALUES="$(mktemp)"
 trap 'rm -f "$INTENTS_VALUES"' EXIT
 find "$INTENTS_OBJECTS" -maxdepth 1 -name '*.swiftconstvalues' -print > "$INTENTS_VALUES"

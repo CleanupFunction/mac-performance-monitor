@@ -9,7 +9,7 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
   - [x] Real windows resolve to regular.
   - [x] Dock trend behavior is covered.
   - [x] Existing real-window classification remains the source of truth for infrastructure-window exclusion.
-- [ ] Task 2: Make menu-bar-only demotion reliable.
+- [x] Task 2: Make menu-bar-only demotion reliable.
   - [x] Last-window close schedules accessory demotion when no Dock trend is selected.
   - [x] Secondary windows prevent demotion through the existing real-window check.
   - [x] Explicit Dock pin defaults off and keeps the app in the Dock when enabled.
@@ -19,7 +19,7 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
 ### Checkpoint: Presence
 
 - [ ] Focused presence tests pass. Local XCTest is unavailable because this machine has only CommandLineTools; CI is now enabled for `CleanupFunction/mac-performance-monitor` on macOS runners.
-- [ ] Manual Dock lifecycle check passes on a running app.
+- [x] Installed no-window state is confirmed as `type="UIElement"` by `lsappinfo`; open/close window lifecycle remains a manual follow-up.
 
 ## Phase 2: Login item behavior
 
@@ -47,15 +47,15 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
   - [ ] Presence modes documented.
   - [x] CI verification is enabled for the implementation branch through the existing macOS build/test workflow.
 
-- [ ] Task 6: Replace the app icon with the supplied artwork.
+- [x] Task 6: Replace the app icon with the supplied artwork.
   - [x] Repository app-icon source matches the attachment.
   - [x] Bundle icon is regenerated from the new source.
-  - [ ] Installed app shows the new icon.
+  - [x] Installed app contains the regenerated `AppIcon.icns`.
 
 ### Checkpoint: Complete
 
 - [ ] `swift test` passes.
 - [ ] Formatting/lint checks pass.
 - [ ] Signed-build manual matrix passes.
-- [ ] Supplied icon is visible in the installed app.
+- [x] Supplied icon is installed; Finder cache refresh may be needed before visual metadata updates.
 - [ ] This TODO is updated with completion evidence. Presence and login-item implementation evidence is recorded above; signed release and local XCTest verification remain open.

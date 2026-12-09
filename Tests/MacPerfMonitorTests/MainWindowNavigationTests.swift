@@ -1,5 +1,6 @@
 import AppKit
 import MacPerfMonitorCore
+import ServiceManagement
 import SwiftUI
 import XCTest
 
@@ -7,6 +8,48 @@ import XCTest
 
 @MainActor
 final class MainWindowNavigationTests: XCTestCase {
+    func testMenuBarOnlyPolicyDoesNotKeepTheAppInTheDock() {
+        XCTAssertFalse(
+            PresenceController.wantsRegularPolicy(hasRealWindow: false, showsDockTrend: false))
+        XCTAssertTrue(
+            PresenceController.wantsRegularPolicy(hasRealWindow: true, showsDockTrend: false))
+        XCTAssertTrue(
+            PresenceController.wantsRegularPolicy(hasRealWindow: false, showsDockTrend: true))
+    }
+
+    func testLoginItemApprovalIsShownAsPendingNotAsFailure() throws {
+        let suite = "MainWindowNavigationTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = FakeLoginItemService(status: .notRegistered)
+        service.statusAfterRegister = .requiresApproval
+        let manager = LoginItemManager(
+            defaults: defaults, service: service, bundleHasTeamIdentifier: { true })
+
+        manager.enable()
+
+        XCTAssertTrue(manager.isEnabled)
+        XCTAssertTrue(manager.needsApproval)
+        XCTAssertNil(manager.lastError)
+        XCTAssertTrue(manager.guidance?.contains("System Settings") == true)
+    }
+
+    func testUnsignedLoginItemFailureExplainsTheRequiredInstall() throws {
+        let suite = "MainWindowNavigationTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = FakeLoginItemService(status: .notRegistered)
+        service.registerError = LoginItemTestError()
+        let manager = LoginItemManager(
+            defaults: defaults, service: service, bundleHasTeamIdentifier: { false })
+
+        manager.enable()
+
+        XCTAssertFalse(manager.isEnabled)
+        XCTAssertTrue(manager.needsSignedInstall)
+        XCTAssertTrue(manager.guidance?.contains("signed app") == true)
+    }
+
     func testStartupDefaultsToMinimisedOnlyWithMenuBar() throws {
         let suite = "MainWindowNavigationTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -365,4 +408,27 @@ final class MainWindowNavigationTests: XCTestCase {
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
             .write(to: directory.appendingPathComponent(name + ".png"))
     }
+}
+
+private final class FakeLoginItemService: LoginItemService {
+    var status: SMAppService.Status
+    var statusAfterRegister: SMAppService.Status?
+    var registerError: Error?
+
+    init(status: SMAppService.Status) {
+        self.status = status
+    }
+
+    func register() throws {
+        if let registerError { throw registerError }
+        if let statusAfterRegister { status = statusAfterRegister }
+    }
+
+    func unregister() throws {
+        status = .notRegistered
+    }
+}
+
+private struct LoginItemTestError: LocalizedError {
+    var errorDescription: String? { "Operation not permitted" }
 }

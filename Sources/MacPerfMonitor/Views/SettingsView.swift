@@ -59,8 +59,13 @@ private struct GeneralSettingsView: View {
                 caption(
                     "Start \(AppInfo.displayName) automatically when you sign in, so it is in the menu bar and recording from the moment you log in."
                 )
-                if let error = loginItem.lastError {
-                    caption("Last error: \(error)")
+                if let guidance = loginItem.guidance {
+                    caption(guidance)
+                }
+                if loginItem.needsApproval {
+                    Button("Open Login Items Settings") {
+                        loginItem.openLoginItemsSettings()
+                    }
                 }
                 Toggle("Start minimised", isOn: $loginItem.startMinimised)
                     .disabled(!components.menuBarItem)
@@ -210,9 +215,6 @@ private struct MenuBarDockSettingsView: View {
     @EnvironmentObject private var model: SamplerModel
     @EnvironmentObject private var menuBar: CombinedMenuBarConfiguration
     @EnvironmentObject private var components: AppComponentsManager
-    /// Shared with `PresenceController`. Off by default: the Dock icon comes and
-    /// goes with the windows unless the user asks for it to stay.
-    @AppStorage(PresenceController.pinDefaultsKey) private var pinDockIcon = false
     @AppStorage(DockTileMetric.defaultsKey) private var dockMetric = DockTileMetric.appIcon
     @AppStorage(DockTileRange.defaultsKey) private var dockRange = DockTileRange.five
 
@@ -296,15 +298,6 @@ private struct MenuBarDockSettingsView: View {
                 Text("Choose any combination and order.")
             }
             .disabled(!components.menuBarItem)
-
-            Section {
-                Toggle("Keep in the Dock in the background", isOn: $pinDockIcon)
-                caption(
-                    "\(AppInfo.displayName) appears in the Dock whenever one of its windows is open, which is also what gives it the usual menus. Turn this on to keep it in the Dock while it runs in the background with no window open."
-                )
-            } header: {
-                Text("Dock")
-            }
 
             Section {
                 Picker("Metric", selection: $dockMetric) {
@@ -998,6 +991,12 @@ private struct WarningBanner: View {
 
 /// A muted explanatory caption shown beneath a Settings control.
 private func caption(_ text: LocalizedStringKey) -> some View {
+    Text(text)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+}
+
+private func caption(_ text: String) -> some View {
     Text(text)
         .font(.caption)
         .foregroundStyle(.secondary)

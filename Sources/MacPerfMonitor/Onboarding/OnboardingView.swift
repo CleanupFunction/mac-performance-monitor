@@ -506,12 +506,10 @@ private struct OnboardingPermissionsStep: View {
     }
 }
 
-/// Step 3: which combined menu-bar read-outs to show, the optional Dock icon, and the
-/// refresh interval.
+/// Step 3: which combined menu-bar read-outs to show and the refresh interval.
 private struct OnboardingMenuBarStep: View {
     @EnvironmentObject private var menuBar: CombinedMenuBarConfiguration
     @EnvironmentObject private var components: AppComponentsManager
-    @AppStorage(PresenceController.pinDefaultsKey) private var pinDockIcon = false
     @AppStorage(SamplerModel.tableIntervalKey) private var tableInterval =
         SamplerModel.defaultTableInterval
 
@@ -537,11 +535,6 @@ private struct OnboardingMenuBarStep: View {
                         subtitle: metricSubtitle(metric), isOn: selectionBinding(metric)
                     )
                 }
-
-                OnboardingToggleRow(
-                    symbol: "dock.rectangle", title: "Dock icon",
-                    subtitle: "Keep \(AppInfo.displayName) in the Dock even with no window open.",
-                    isOn: $pinDockIcon)
 
                 HStack(spacing: 10) {
                     Image(systemName: "timer")

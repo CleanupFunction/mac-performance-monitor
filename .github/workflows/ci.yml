@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 2.0.0]
+    branches: [main, 2.0.0, "CleanupFunction/mac-performance-monitor"]
   pull_request:
   # The Crowdin sync workflow starts a run after it pushes translations.
   workflow_dispatch:

@@ -9,10 +9,9 @@ the plan.
 The Dock icon can show a live trend of one metric in place of the app icon
 (Settings > Menu Bar & Dock, or the Dock icon's menu). A trend nobody can see
 without opening a window is no use, so choosing one also keeps the app in the
-Dock: `PresenceController` stays regular with no window open while the pin is
-on (`showDockIcon`, unchanged) or a trend is chosen. Choosing Application Icon
-again returns to the windows' rule. No new setting is stored for presence, so
-an older version after a downgrade reads `showDockIcon` as before.
+Dock. Choosing Application Icon again returns to the windows' rule. The old
+`showDockIcon` preference is ignored so menu-bar-only mode reliably returns to
+the menu bar after the last window closes.
 
 While a trend is on the Dock, the sampler counts the Dock as watching, so its
 per-tick history keeps filling with no window or menu bar item open. The trend
@@ -138,10 +137,9 @@ exactly when a window is on screen and they are useful, and no Dock clutter
 while the app is only logging. `Resources/Info.plist` keeps `LSUIElement` true
 so that a login-item launch stays quiet and no Dock icon flashes on the way up.
 
-A single preference remains, off by default: keep the Dock icon while running in
-the background. It pins the regular policy for people who want the app in the
-Dock permanently. The old "show icon in the Dock" toggle is replaced by it.
-(Since December 2026 a Dock trend also keeps the icon; see "Dock trend update" above.)
+The Dock icon follows the window. A selected Dock trend is the only background
+exception because the trend needs a Dock surface. The old "show icon in the
+Dock" preference is ignored.
 
 **3. The app quits when it has nothing to do.** When the last window closes, the
 app keeps running only if the menu bar item is on, or history logging is on.

@@ -27,7 +27,7 @@ done
 # Glass and other new-SDK behaviour on that field, so 2.2.0 shipped with the
 # legacy look (#117). Pass the real SDK version to the linker explicitly.
 SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
-LINK_SDK=(-Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker "$SDK_VERSION")
+LINK_SDK=(-Xlinker "-Wl,-platform_version,macos,15.0,$SDK_VERSION")
 ARCH_FLAGS=(--arch arm64 --arch x86_64)
 
 echo "Building MacPerfMonitor ($CONFIG, universal arm64+x86_64, SDK $SDK_VERSION)..."

@@ -54,7 +54,8 @@ final class LoginItemManager: ObservableObject {
     init(
         defaults: UserDefaults = .standard,
         service: any LoginItemService = MainAppLoginItemService(),
-        bundleHasTeamIdentifier: @escaping () -> Bool = LoginItemManager.currentBundleHasTeamIdentifier
+        bundleHasTeamIdentifier: @escaping () -> Bool =
+            LoginItemManager.currentBundleHasTeamIdentifier
     ) {
         self.defaults = defaults
         self.service = service
@@ -173,7 +174,8 @@ final class LoginItemManager: ObservableObject {
         if status == .requiresApproval {
             return "macOS needs approval in System Settings before this item can run."
         }
-        return "\(error.localizedDescription) (Service Management status: \(String(describing: status)))"
+        return
+            "\(error.localizedDescription) (Service Management status: \(String(describing: status)))"
     }
 
     private func isPermissionError(_ error: Error) -> Bool {
@@ -185,13 +187,15 @@ final class LoginItemManager: ObservableObject {
 
     private static func currentBundleHasTeamIdentifier() -> Bool {
         var code: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code) == errSecSuccess,
+        guard
+            SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code) == errSecSuccess,
             let code
         else { return false }
 
         var info: CFDictionary?
-        guard SecCodeCopySigningInformation(
-            code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+        guard
+            SecCodeCopySigningInformation(
+                code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
             let info = info as? [String: Any],
             let team = info[kSecCodeInfoTeamIdentifier as String] as? String
         else { return false }

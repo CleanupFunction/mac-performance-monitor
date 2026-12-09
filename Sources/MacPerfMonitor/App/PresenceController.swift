@@ -127,11 +127,12 @@ final class PresenceController {
 
     private func apply() {
         let hasVisibleWindow = hasVisibleWindow
-        guard Self.wantsRegularPolicy(
-            hasRealWindow: hasVisibleWindow,
-            isDockPinned: isDockPinned,
-            showsDockTrend: DockTileMetric.current().showsTrend
-        ) else {
+        guard
+            Self.wantsRegularPolicy(
+                hasRealWindow: hasVisibleWindow,
+                isDockPinned: isDockPinned,
+                showsDockTrend: DockTileMetric.current().showsTrend)
+        else {
             scheduleDemotion()
             return
         }

@@ -13,7 +13,7 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
   - [x] Last-window close schedules accessory demotion when no Dock trend is selected.
   - [x] Secondary windows prevent demotion through the existing real-window check.
   - [x] Explicit Dock pin defaults off and keeps the app in the Dock when enabled.
-  - [x] Existing `showDockIcon` state is exposed and can be turned off.
+  - [x] Legacy `showDockIcon` state is ignored; the new `dockIconPinned` setting can be turned off.
   - [x] Reopen flows retain the existing request grace and delayed demotion logic.
 
 ### Checkpoint: Presence

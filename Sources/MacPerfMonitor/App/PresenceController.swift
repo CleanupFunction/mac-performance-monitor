@@ -29,9 +29,10 @@ import Combine
 /// has settled and no window has been asked for in the meantime.
 @MainActor
 final class PresenceController {
-    /// UserDefaults key shared with the Settings toggle. Existing installations
-    /// keep their deliberate choice, while a missing key defaults to false.
-    static let pinDefaultsKey = "showDockIcon"
+    /// UserDefaults key shared with the Settings toggle. The legacy
+    /// `showDockIcon` preference is intentionally ignored, so old installs do
+    /// not stay in the Dock unless the user explicitly enables this setting.
+    static let pinDefaultsKey = "dockIconPinned"
 
     /// How long the app stays regular after its last window closes. Long
     /// enough for the window server to finish tearing the window down, short

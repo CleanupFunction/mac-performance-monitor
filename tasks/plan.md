@@ -28,7 +28,7 @@ The fix therefore has two parts: make the app's registration/status handling pre
 ## Architecture decisions
 
 - Keep `LSUIElement` true. The app should launch quietly into the menu bar and only become a regular Dock application while a user window is open or a selected Dock trend requires it.
-- Treat menu-bar-only behavior as the default when no real window is open. Honor the existing `showDockIcon` key as the explicit pin so current installations keep their deliberate choice, and expose that choice clearly in Settings.
+- Treat menu-bar-only behavior as the default when no real window is open. Use a new `dockIconPinned` key for the explicit pin and ignore the legacy `showDockIcon` value so old installs cannot remain pinned accidentally.
 - Use the supplied `MacPerformanceMonitorAppIcon.png` as the app icon source. Keep the separate menu bar glyph unchanged because it is rendered as a small status-item template asset.
 - Keep `SMAppService.mainApp`; do not add a legacy `SMLoginItemSetEnabled` fallback. The main app is the correct login item for this app, and the remaining work is status/error handling plus valid packaging.
 - Do not report a raw `Operation not permitted` string as the complete diagnosis. Include the service status, bundle location, and whether the current bundle is signed, then offer a direct path to System Settings when approval is required.
@@ -74,7 +74,7 @@ The fix therefore has two parts: make the app's registration/status handling pre
 - [ ] Closing a window never demotes while another real app window, Settings window, or onboarding window remains open.
 - [ ] The router host and status-item infrastructure never count as user windows.
 - [x] Settings exposes the explicit Dock pin with an off-by-default menu-bar-only default.
-- [x] Existing `showDockIcon` state is handled intentionally and can be turned off by the user.
+- [x] The legacy `showDockIcon` state is intentionally ignored; the new `dockIconPinned` setting can be turned off by the user.
 - [ ] The implementation does not regress reopen-from-Finder, Spotlight, Dock, or menu-bar flows.
 
 **Verification:**
@@ -241,7 +241,7 @@ The fix therefore has two parts: make the app's registration/status handling pre
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| A stale `showDockIcon` preference is mistaken for an activation-policy bug | Medium | Reuse it as the explicit pin, expose it in Settings, and cover both pin states with isolated tests. |
+| A stale `showDockIcon` preference is mistaken for an activation-policy bug | Medium | Ignore the legacy key, use a new explicit pin key, and cover both pin states with isolated tests. |
 | macOS changes Service Management behavior across releases | High | Test status transitions, preserve raw domain/code in logs, and use the supported `SMAppService` API. |
 | Unsigned or ad-hoc artifacts cannot register login items | High | Gate the feature on bundle trust or ship only signed/notarized release artifacts. |
 | Changing activation policy during a SwiftUI window transition reintroduces a race | Medium | Keep pre-open promotion, delayed post-close demotion, and add open/close stress coverage. |

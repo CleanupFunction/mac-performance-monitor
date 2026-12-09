@@ -757,6 +757,42 @@
         }
       }
     },
+    "Open Login Items Settings" : {
+      "comment" : "General settings action that opens macOS Login Items settings. AI-generated translations; native-speaker review pending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldeobjekteinstellungen öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Login Items Settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages des éléments de connexion"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开登录项设置"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Открыть настройки объектов входа"
+          }
+        }
+      }
+    },
     "Ask anything about your Mac" : {
       "comment" : "Ask About This Mac. AI-generated translations; native-speaker review pending.",
       "extractionState" : "manual",
@@ -4533,6 +4569,42 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Не закрывайте вентиляционные отверстия и используйте Mac на твердой плоской поверхности."
+          }
+        }
+      }
+    },
+    "Keep in Dock in the background" : {
+      "comment" : "Menu Bar & Dock settings toggle for keeping the app in the Dock without a window. AI-generated translations; native-speaker review pending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Hintergrund im Dock behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep in Dock in the background"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder dans le Dock en arrière-plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台保留在程序坞中"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Оставлять в Dock в фоновом режиме"
           }
         }
       }

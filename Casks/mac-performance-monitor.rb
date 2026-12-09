@@ -8,7 +8,6 @@ cask "mac-performance-monitor" do
   homepage "https://macperformancemonitor.com/"
 
   auto_updates true
-  depends_on arch: :arm64
   depends_on macos: :sequoia
 
   pkg "MacPerformanceMonitor.pkg"

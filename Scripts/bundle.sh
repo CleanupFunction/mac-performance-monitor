@@ -14,12 +14,10 @@ cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 shift || true
 
-# Apple Silicon (arm64) only — no universal/x86_64 slices.
+# Universal (arm64 + x86_64) build.
 for arg in "$@"; do
   case "$arg" in
-    --universal)
-      echo "bundle.sh: --universal is not supported; this is an Apple Silicon (arm64) only project." >&2
-      exit 2 ;;
+    --universal) ;;
     *) echo "bundle.sh: ignoring unknown argument '$arg'" >&2 ;;
   esac
 done
@@ -33,7 +31,7 @@ APP_NAME="Mac Performance Monitor"
 APP="${MACPERF_BUNDLE_OUTPUT:-build/$APP_NAME.app}"
 EXECUTABLE_NAME="$APP_NAME"
 
-BIN_DIR="$(swift build --show-bin-path -c "$CONFIG")"
+BIN_DIR="$(swift build --show-bin-path -c "$CONFIG" --arch arm64 --arch x86_64)"
 BIN="$BIN_DIR/MacPerfMonitor"
 if [[ ! -x "$BIN" ]]; then
   echo "error: $BIN not found. Run Scripts/build.sh first." >&2
@@ -64,7 +62,23 @@ case "$CONFIG" in
   release) INTENTS_CONFIG="Release" ;;
   *) echo "error: unsupported build configuration $CONFIG" >&2; exit 1 ;;
 esac
-INTENTS_OBJECTS="$PWD/.build/out/Intermediates.noindex/MacPerfMonitor.build/$INTENTS_CONFIG/MacPerfMonitor-p.build/Objects-normal/arm64"
+INTENTS_BASE=""
+for root in "$PWD/.build/out/Intermediates.noindex" "$PWD/.build/apple/Intermediates.noindex"; do
+  candidate="$root/MacPerfMonitor.build/$INTENTS_CONFIG/MacPerfMonitor-p.build/Objects-normal"
+  if [[ -d "$candidate" ]]; then
+    INTENTS_BASE="$candidate"
+    break
+  fi
+done
+if [[ -n "$INTENTS_BASE" && -d "$INTENTS_BASE/arm64" ]]; then
+  INTENTS_ARCH="arm64"
+elif [[ -n "$INTENTS_BASE" && -d "$INTENTS_BASE/x86_64" ]]; then
+  INTENTS_ARCH="x86_64"
+else
+  echo "error: App Intents metadata inputs are missing. Build with Xcode before bundling." >&2
+  exit 1
+fi
+INTENTS_OBJECTS="$INTENTS_BASE/$INTENTS_ARCH"
 INTENTS_SOURCES="$INTENTS_OBJECTS/MacPerfMonitor.SwiftFileList"
 if [[ ! -f "$INTENTS_SOURCES" ]]; then
   echo "error: App Intents metadata inputs are missing. Build with Xcode 27 before bundling." >&2
@@ -86,7 +100,7 @@ xcrun appintentsmetadataprocessor \
   --xcode-version "$(xcodebuild -version | awk '/Build version/ {print $3}')" \
   --platform-family macOS \
   --deployment-target 15.0 \
-  --target-triple arm64-apple-macos15.0 \
+  --target-triple "${INTENTS_ARCH}-apple-macos15.0" \
   --source-file-list "$INTENTS_SOURCES" \
   --swift-const-vals-list "$INTENTS_VALUES" \
   --no-app-shortcuts-localization

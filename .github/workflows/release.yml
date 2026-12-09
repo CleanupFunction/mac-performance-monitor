@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Universal Release (Unsigned)
+    runs-on: blacksmith-6vcpu-macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-universal-${{ hashFiles('Package.resolved', 'Package.swift') }}
+          restore-keys: |
+            spm-universal-
+
+      - name: Build universal binaries
+        run: Scripts/build.sh --release
+
+      - name: Run tests
+        run: swift test
+
+      - name: Bundle app
+        run: Scripts/bundle.sh release
+
+      - name: Verify universal binaries
+        run: |
+          APP="build/Mac Performance Monitor.app"
+          for bin in \
+            "$APP/Contents/MacOS/Mac Performance Monitor" \
+            "$APP/Contents/MacOS/MacPerfMonitorHelper" \
+            "$APP/Contents/MacOS/mpm" \
+            "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle"; do
+            INFO="$(lipo -info "$bin")"
+            echo "$INFO"
+            echo "$INFO" | grep -q "arm64"
+            echo "$INFO" | grep -q "x86_64"
+          done
+
+      - name: Package unsigned zip and pkg
+        run: |
+          APP_NAME="Mac Performance Monitor"
+          APP="build/$APP_NAME.app"
+          INFO="$APP/Contents/Info.plist"
+          SHORT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO")"
+
+          mkdir -p dist
+          ARCHIVE="dist/MacPerformanceMonitor-${SHORT_VERSION}.${BUILD}.zip"
+          /usr/bin/ditto -c -k --keepParent "$APP" "$ARCHIVE"
+
+          PKG_STAGE="build/pkg-stage"
+          rm -rf "$PKG_STAGE"
+          mkdir -p "$PKG_STAGE/root"
+          /usr/bin/ditto "$APP" "$PKG_STAGE/root/$APP_NAME.app"
+          cat > "$PKG_STAGE/component.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <array>
+              <dict>
+                  <key>RootRelativeBundlePath</key>
+                  <string>$APP_NAME.app</string>
+                  <key>BundleIsRelocatable</key>
+                  <false/>
+                  <key>BundleIsVersionChecked</key>
+                  <true/>
+                  <key>BundleOverwriteAction</key>
+                  <string>upgrade</string>
+              </dict>
+          </array>
+          </plist>
+          PLIST
+
+          PKG="dist/MacPerformanceMonitor.pkg"
+          pkgbuild \
+            --root "$PKG_STAGE/root" \
+            --component-plist "$PKG_STAGE/component.plist" \
+            --identifier "$BUNDLE_ID" \
+            --version "$SHORT_VERSION" \
+            --install-location "/Applications" \
+            "$PKG"
+          rm -rf "$PKG_STAGE"
+
+          ls -lh dist/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APP="build/Mac Performance Monitor.app"
+          INFO="$APP/Contents/Info.plist"
+          SHORT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")"
+          ARCHIVE="dist/MacPerformanceMonitor-${SHORT_VERSION}.${BUILD}.zip"
+          PKG="dist/MacPerformanceMonitor.pkg"
+
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${SHORT_VERSION}.${BUILD}"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" "$PKG" --clobber
+          else
+            gh release create "$TAG" "$ARCHIVE" "$PKG" \
+              --title "Mac Performance Monitor ${SHORT_VERSION} (build ${BUILD})" \
+              --notes "Unsigned universal (arm64 + x86_64) build of Mac Performance Monitor ${SHORT_VERSION} (build ${BUILD})." \
+              --latest
+          fi

@@ -474,9 +474,10 @@ public struct ProcessReader: Sendable {
     }
 
     /// Best-effort architecture: translated processes are x86_64; everything else
-    /// is native arm64 (the app runs on Apple silicon only).
+    /// matches the host architecture.
     public func architecture(translated: Bool?) -> Architecture {
-        translated == true ? .x86_64 : .arm64
+        if translated == true { return .x86_64 }
+        return Self.hostIsAppleSilicon ? .arm64 : .x86_64
     }
 
     /// Bundle the privilege-gated reads (task info, footprint, file descriptors)

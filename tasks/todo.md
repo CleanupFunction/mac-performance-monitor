@@ -45,7 +45,7 @@ Implementation is in progress. Completed items include the menu-bar-only presenc
 - [ ] Task 5: Add end-to-end release checks and documentation.
   - [ ] Release checklist updated.
   - [ ] Presence modes documented.
-  - [x] CI verification is enabled for the implementation branch through the existing macOS build/test workflow.
+  - [x] CI verification is enabled for the implementation branch through the Blacksmith macOS build/test workflow.
 
 - [x] Task 6: Replace the app icon with the supplied artwork.
   - [x] Repository app-icon source matches the attachment.
